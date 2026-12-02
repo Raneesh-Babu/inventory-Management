@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<title>Hall Ticket Attendance Tracker</title>
+<style>
+:root{--navy:#102b46;--blue:#1769aa;--bg:#f3f6fa;--line:#dce4ed;--muted:#637386;--green:#16834b;--red:#c23b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#172536}
+header{background:linear-gradient(130deg,#102b46,#1c527c);color:white;padding:22px 18px 26px}
+header .eyebrow{font-size:11px;letter-spacing:1.7px;opacity:.75;font-weight:bold}
+header h1{font-size:23px;margin:7px 0 5px}header p{margin:0;font-size:13px;opacity:.82}
+main{max-width:980px;margin:18px auto;padding:0 14px 35px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-7px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #132b4410}
+.stat{padding:13px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:23px;display:block;margin-top:4px}
+.panel{padding:16px;margin-top:14px}.panel h2{font-size:16px;margin:0 0 13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.field{flex:1;min-width:145px;margin-bottom:10px}
+label{display:block;font-size:12px;font-weight:bold;color:#536477;margin-bottom:6px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cbd6e2;border-radius:9px;background:white;font-size:14px;color:#172536}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;font-size:13px;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#eaf1f8;color:#174b76}.danger{background:#fff0f0;color:#a52c2c}.success{background:#e8f6ee;color:#12663a}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.scanbox{background:#f5f9fd;border:1px dashed #9eb6cc;border-radius:12px;padding:13px}
+#video{width:100%;max-height:300px;object-fit:cover;border-radius:10px;background:#152638;display:none;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 0;white-space:pre-line}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}
+.toolbar .field{margin:0;min-width:160px}
+.tablewrap{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:610px;font-size:13px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e7edf3}
+th{font-size:11px;color:#647487;background:#f7f9fc}
+.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:bold}
+.present{background:#e7f6ed;color:#13703f}.absent{background:#fff0f0;color:#a42d2d}.unmarked{background:#eef1f5;color:#5b6875}
+.empty{text-align:center;color:#718095;padding:25px}
+.smallbtn{padding:7px 9px;font-size:11px;margin:2px}
+footer{text-align:center;color:#8290a0;font-size:11px;padding:18px}
+@media(max-width:560px){header h1{font-size:20px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:20px}.panel{padding:13px}}
+
+/* Secure-origin warning banner */
+#secureBanner{display:none;margin:14px auto 0;max-width:980px;padding:0 14px}
+#secureBanner .box{background:#fff4e5;border:1px solid #f3d19a;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.55;color:#7a4a00}
+#secureBanner .box b{color:#5c3700}
+#secureBanner .box code{background:#fff;border:1px solid #e8c98f;padding:2px 6px;border-radius:5px;font-size:12px}
+
+/* Camera permission modal */
+.modal-backdrop{position:fixed;inset:0;background:#0b1a2a99;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-backdrop.show{display:flex}
+.modal{background:white;border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0005}
+.modal .mhead{background:linear-gradient(130deg,#102b46,#1c527c);color:white;padding:18px 20px;border-radius:16px 16px 0 0}
+.modal .mhead h3{margin:0;font-size:17px}
+.modal .mhead p{margin:6px 0 0;font-size:12px;opacity:.85}
+.modal .mbody{padding:18px 20px}
+.modal .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.modal .tab{flex:1;min-width:90px;padding:9px;border-radius:9px;border:1px solid #cbd6e2;background:#f5f9fd;font-size:12px;font-weight:bold;color:#3a5068;cursor:pointer;text-align:center}
+.modal .tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.modal .pane{display:none;font-size:13px;line-height:1.7;color:#2a3b4f}
+.modal .pane.active{display:block}
+.modal .pane ol{margin:0;padding-left:20px}
+.modal .pane ol li{margin-bottom:8px}
+.modal .pane .tip{background:#eef7ff;border:1px solid #cfe3f6;border-radius:8px;padding:9px 11px;font-size:12px;color:#0d4a7a;margin-top:10px}
+.modal .mfoot{padding:0 20px 18px;display:flex;gap:8px;flex-wrap:wrap}
+.modal .mfoot button{flex:1;min-width:120px}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">EXAM HALL MANAGEMENT</div>
+  <h1>Hall Ticket Attendance</h1>
+  <p>Scan the hall-ticket QR code or mark attendance manually.</p>
+</header>
+
+<!-- Secure-origin warning banner (shown automatically if needed) -->
+<div id="secureBanner">
+  <div class="box">
+    <b>⚠️ Camera cannot work on this page right now.</b><br>
+    You opened this file in a way the browser does not trust for camera access
+    (<span id="protocolLabel">unknown</span>). Mobile browsers will not show the
+    "Allow camera?" popup in this case.<br><br>
+    <b>Fix:</b> serve this page from <code>https://</code> or
+    <code>http://localhost</code> — for example with Netlify Drop
+    (<code>app.netlify.com/drop</code>), GitHub Pages, or a local server.
+    Then reload and the permission popup will appear.
+  </div>
+</div>
+
+<main>
+  <section class="stats">
+    <div class="stat"><small>Registered students</small><strong id="total">0</strong></div>
+    <div class="stat"><small>Present today</small><strong id="presentCount">0</strong></div>
+    <div class="stat"><small>Absent / not marked</small><strong id="remaining">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>1. Exam details</h2>
+    <div class="row">
+      <div class="field"><label for="exam">Exam / Subject</label><input id="exam" placeholder="e.g. Class 10 – Hindi"></div>
+      <div class="field"><label for="attDate">Attendance date</label><input id="attDate" type="date"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Register student</h2>
+    <div class="row">
+      <div class="field"><label for="studentName">Student name *</label><input id="studentName" placeholder="Full name"></div>
+      <div class="field"><label for="hallNo">Hall ticket / Register number *</label><input id="hallNo" placeholder="Hall ticket number"></div>
+      <div class="field"><label for="qrId">QR code value / Student ID</label><input id="qrId" placeholder="Optional – enter QR value"></div>
+    </div>
+    <div class="actions"><button class="primary" id="addStudent">Add student</button><button class="secondary" id="clearForm">Clear</button></div>
+    <p class="hint">Register each student once. Their details remain saved on this device/browser.</p>
+  </section>
+
+  <section class="panel">
+    <h2>3. Scan hall-ticket QR</h2>
+    <div class="scanbox">
+      <div class="actions">
+        <button class="primary" id="startScan">Start camera scanner</button>
+        <button class="secondary" id="stopScan" disabled>Stop scanner</button>
+        <button class="secondary" id="showHelp">📷 Camera help</button>
+      </div>
+      <canvas id="qrCanvas" style="display:none"></canvas>
+      <video id="video" playsinline muted autoplay></video>
+      <p class="hint" id="scanMessage">Allow camera access when prompted. The QR value must match a student's QR code value or hall-ticket number. If camera scanning is unavailable, mark attendance from the list below.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4. Attendance list</h2>
+    <div class="toolbar">
+      <div class="field"><label for="search">Search student</label><input id="search" placeholder="Name / register no."></div>
+      <div class="field"><label for="statusFilter">Filter</label><select id="statusFilter"><option value="all">All students</option><option value="Present">Present</option><option value="Absent">Absent</option><option value="Unmarked">Unmarked</option></select></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="secondary" id="markAllAbsent">Mark all absent</button>
+      <button class="secondary" id="resetDay">Reset this date</button>
+      <button class="success" id="exportCsv">Export attendance CSV</button>
+      <button class="secondary" id="exportRoster">Export student list</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Student</th><th>Hall ticket no.</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="studentRows"><tr><td colspan="5" class="empty">No students registered yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <footer>Data is stored locally in this browser using local storage. Export CSV regularly as a backup.</footer>
+</main>
+
+<!-- Camera permission guide modal -->
+<div class="modal-backdrop" id="camModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="camModalTitle">
+    <div class="mhead">
+      <h3 id="camModalTitle">📷 Allow camera access</h3>
+      <p>The scanner needs your camera to read hall-ticket QR codes.</p>
+    </div>
+    <div class="mbody">
+      <div id="camAlert" style="display:none;background:#fff0f0;border:1px solid #f3c7c7;color:#a52c2c;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.55;margin-bottom:14px;"></div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="android">Android</div>
+        <div class="tab" data-tab="iphone">iPhone</div>
+        <div class="tab" data-tab="desktop">Desktop</div>
+      </div>
+
+      <div class="pane active" data-pane="android">
+        <ol>
+          <li>Tap <b>Start camera scanner</b> and choose <b>Allow</b> when the browser asks.</li>
+          <li>If you already tapped <b>Block</b>, open <b>Chrome</b> → tap the <b>⋮</b> menu → <b>Settings</b>.</li>
+          <li>Tap <b>Site settings</b> → <b>Camera</b>.</li>
+          <li>Find this site's address in the list and set it to <b>Allow</b>.</li>
+          <li>Reload the page and tap <b>Start camera scanner</b> again.</li>
+        </ol>
+        <div class="tip">💡 You can also tap the 🔒 lock icon next to the URL → <b>Permissions</b> → <b>Camera</b> → <b>Allow</b>.</div>
+      </div>
+
+      <div class="pane" data-pane="iphone">
+        <ol>
+          <li>Open <b>Settings</b> on your iPhone.</li>
+          <li>Scroll down and tap <b>Safari</b> (or <b>Chrome</b> if you're using Chrome).</li>
+          <li>Tap <b>Camera</b> and choose <b>Ask</b> or <b>Allow</b>.</li>
+          <li>Return to the browser, reload the page, and tap <b>Start camera scanner</b>.</li>
+          <li>Tap <b>Allow</b> on the popup.</li>
+        </ol>
+        <div class="tip">💡 On iOS 15+, you can also tap the <b>aA</b> icon in the address bar → <b>Website Settings</b> → <b>Camera</b> → <b>Allow</b>.</div>
+      </div>
+
+      <div class="pane" data-pane="desktop">
+        <ol>
+          <li>Click <b>Start camera scanner</b> and choose <b>Allow</b> in the browser prompt.</li>
+          <li>If you blocked it, click the 🔒 lock / camera icon in the address bar.</li>
+          <li>Set <b>Camera</b> to <b>Allow</b>.</li>
+          <li>Reload the page and try again.</li>
+        </ol>
+        <div class="tip">💡 On Chrome: <b>⋮</b> → <b>Settings</b> → <b>Privacy and security</b> → <b>Site settings</b> → <b>Camera</b>.</div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="secondary" id="camCancel">Close</button>
+      <button class="primary" id="camRetry">I've allowed it — retry</button>
+    </div>
+  </div>
+</div>
+
+<!-- jsQR library for cross-browser QR decoding -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STUDENTS_KEY = 'hallTicketAttendance_students_v1';
+  const RECORDS_KEY = 'hallTicketAttendance_records_v1';
+  let students = JSON.parse(localStorage.getItem(STUDENTS_KEY) || '[]');
+  let records = JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}');
+  let stream = null, scanLoop = false, lastScan = '', scanCooldown = false;
+  const today = new Date();
+  $('attDate').value = new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+  /* ---------------- secure-origin check on load ---------------- */
+  function isSecureOrigin(){
+    // https, or localhost / 127.0.0.1 (regardless of protocol except file:)
+    if(location.protocol === 'https:') return true;
+    if(location.protocol === 'file:') return false;
+    const host = location.hostname;
+    if(location.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1' || host === '::1')) return true;
+    return false;
+  }
+  function showSecureBanner(){
+    const banner = $('secureBanner');
+    $('protocolLabel').textContent = location.protocol === 'file:' ? 'file://' : (location.protocol + '//' + location.hostname);
+    banner.style.display = 'block';
+  }
+  if(!isSecureOrigin()){
+    showSecureBanner();
+  }
+
+  /* ---------------- persistence + rendering ---------------- */
+  function save(){localStorage.setItem(STUDENTS_KEY,JSON.stringify(students));localStorage.setItem(RECORDS_KEY,JSON.stringify(records));}
+  function dayKey(){return $('attDate').value || 'undated';}
+  function dayRecords(){if(!records[dayKey()]) records[dayKey()]={};return records[dayKey()];}
+  function statusOf(id){return dayRecords()[id] || 'Unmarked';}
+  function setStatus(id,status){dayRecords()[id]=status;save();render();}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function render(){
+    const present=students.filter(s=>statusOf(s.id)==='Present').length;
+    $('total').textContent=students.length;$('presentCount').textContent=present;$('remaining').textContent=students.length-present;
+    const q=$('search').value.trim().toLowerCase(), filter=$('statusFilter').value;
+    const visible=students.filter(s=>(s.name+' '+s.hallNo+' '+(s.qrId||'')).toLowerCase().includes(q))
+      .filter(s=>filter==='all'||statusOf(s.id)===filter);
+    $('studentRows').innerHTML=visible.length?visible.map((s,i)=>{
+      const st=statusOf(s.id), cls=st==='Present'?'present':st==='Absent'?'absent':'unmarked';
+      return `<tr><td>${i+1}</td><td><strong>${escapeHtml(s.name)}</strong></td><td>${escapeHtml(s.hallNo)}</td><td><span class="pill ${cls}">${st}</span></td><td>
+      <button class="smallbtn success" data-action="Present" data-id="${s.id}">Present</button>
+      <button class="smallbtn danger" data-action="Absent" data-id="${s.id}">Absent</button>
+      <button class="smallbtn secondary" data-action="Unmarked" data-id="${s.id}">Undo</button>
+      <button class="smallbtn danger" data-delete="${s.id}" title="Remove student">✕</button></td></tr>`;
+    }).join(''):'<tr><td colspan="5" class="empty">No matching students.</td></tr>';
+  }
+  $('addStudent').onclick=()=>{
+    const name=$('studentName').value.trim(),hallNo=$('hallNo').value.trim(),qrId=$('qrId').value.trim();
+    if(!name||!hallNo){alert('Enter the student name and hall ticket / register number.');return;}
+    if(students.some(s=>s.hallNo.toLowerCase()===hallNo.toLowerCase())){alert('This hall ticket number is already registered.');return;}
+    students.push({id:'s'+Date.now()+Math.random().toString(16).slice(2,6),name,hallNo,qrId});
+    save();$('studentName').value='';$('hallNo').value='';$('qrId').value='';render();
+  };
+  $('clearForm').onclick=()=>{$('studentName').value='';$('hallNo').value='';$('qrId').value='';};
+  $('studentRows').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.action)setStatus(b.dataset.id,b.dataset.action);
+    if(b.dataset.delete){const s=students.find(x=>x.id===b.dataset.delete);if(confirm('Remove '+s.name+' from the student register?')){students=students.filter(x=>x.id!==b.dataset.delete);Object.values(records).forEach(day=>delete day[b.dataset.delete]);save();render();}}
+  };
+  $('search').oninput=render;$('statusFilter').onchange=render;$('attDate').onchange=render;
+  $('markAllAbsent').onclick=()=>{if(!confirm('Mark every registered student absent for this date?'))return;students.forEach(s=>dayRecords()[s.id]='Absent');save();render();};
+  $('resetDay').onclick=()=>{if(!confirm('Clear all attendance marks for '+dayKey()+'?'))return;delete records[dayKey()];save();render();};
+  function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+  function downloadCsv(filename,rows){
+    const csv='\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+  }
+  $('exportCsv').onclick=()=>{
+    const exam=$('exam').value.trim(),date=dayKey();
+    const rows=[['Exam / Subject','Date','Student Name','Hall Ticket Number','QR / Student ID','Attendance']];
+    students.forEach(s=>rows.push([exam,date,s.name,s.hallNo,s.qrId,statusOf(s.id)]));
+    downloadCsv('attendance-'+date+'.csv',rows);
+  };
+  $('exportRoster').onclick=()=>downloadCsv('student-register.csv',[['Student Name','Hall Ticket Number','QR / Student ID'],...students.map(s=>[s.name,s.hallNo,s.qrId])]);
+
+  /* ---------------- diagnostics message ---------------- */
+  function diag(msg, isError){
+    const el = $('scanMessage');
+    el.style.whiteSpace = 'pre-line';
+    if(isError){
+      el.style.background='#fff0f0'; el.style.color='#a52c2c';
+      el.style.border='1px solid #f3c7c7'; el.style.padding='10px 12px';
+      el.style.borderRadius='8px';
+    } else {
+      el.style.background='#eef7ff'; el.style.color='#0d4a7a';
+      el.style.border='1px solid #cfe3f6'; el.style.padding='10px 12px';
+      el.style.borderRadius='8px';
+    }
+    el.textContent = msg;
+  }
+
+  /* ---------------- camera permission guide modal ---------------- */
+  const camModal = $('camModal');
+  const camAlert = $('camAlert');
+
+  function detectPlatform(){
+    const ua = navigator.userAgent || '';
+    if(/iPhone|iPad|iPod/i.test(ua)) return 'iphone';
+    if(/Android/i.test(ua)) return 'android';
+    return 'desktop';
+  }
+  function selectTab(name){
+    document.querySelectorAll('.modal .tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+    document.querySelectorAll('.modal .pane').forEach(p=>p.classList.toggle('active', p.dataset.pane===name));
+  }
+  document.querySelectorAll('.modal .tab').forEach(t=>{
+    t.onclick = () => selectTab(t.dataset.tab);
+  });
+
+  function openCamHelp(reason){
+    camAlert.style.display = reason ? 'block' : 'none';
+    camAlert.textContent = reason || '';
+    selectTab(detectPlatform());
+    camModal.classList.add('show');
+  }
+  function closeCamHelp(){ camModal.classList.remove('show'); }
+
+  $('showHelp').onclick = () => openCamHelp('');
+  $('camCancel').onclick = closeCamHelp;
+  camModal.addEventListener('click', e => { if(e.target === camModal) closeCamHelp(); });
+
+  $('camRetry').onclick = async () => {
+    closeCamHelp();
+    await startCamera();
+  };
+
+  async function queryPermissionState(){
+    try{
+      if(navigator.permissions && navigator.permissions.query){
+        const status = await navigator.permissions.query({name:'camera'});
+        return status.state;
+      }
+    }catch(e){}
+    return 'unknown';
+  }
+
+  /* ---------------- QR scan ---------------- */
+  function handleQr(value){
+    if(scanCooldown) return;
+    const normalized=String(value).trim().toLowerCase();
+    const s=students.find(x=>x.hallNo.toLowerCase()===normalized||(x.qrId&&x.qrId.trim().toLowerCase()===normalized));
+    if(s){
+      setStatus(s.id,'Present');
+      diag('✓ Present marked: '+s.name+' ('+s.hallNo+')', false);
+      scanCooldown = true; lastScan = value;
+      setTimeout(()=>{scanCooldown=false;lastScan='';}, 2500);
+    } else {
+      diag('QR detected, but no student matches: '+value, true);
+      scanCooldown = true;
+      setTimeout(()=>{scanCooldown=false;}, 2500);
+    }
+  }
+
+  async function startCamera(){
+    // Guard 0: secure origin — the real reason the popup never appears
+    if(!isSecureOrigin()){
+      const label = location.protocol === 'file:' ? 'file://' : (location.protocol + '//' + location.hostname);
+      diag('❌ Camera cannot be requested from "' + label + '".\n' +
+           'Mobile browsers silently suppress the camera permission popup on file:// and plain http:// pages.\n' +
+           'Serve this page from https:// or http://localhost and reload.', true);
+      openCamHelp('This page is not on a secure origin (' + label + '). Browsers will not show the camera permission popup here. Serve it from https:// or http://localhost — then the "Allow camera?" prompt will appear.');
+      return;
+    }
+    // Guard 1: library
+    if(typeof jsQR === 'undefined'){
+      diag('❌ QR library (jsQR) failed to load. Check your internet connection and reload.', true);
+      openCamHelp('The QR decoding library did not load. Check your internet connection and reload the page.');
+      return;
+    }
+    // Guard 2: API support
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      diag('❌ Camera API not available in this browser. Use a recent Chrome, Safari, or Firefox.', true);
+      openCamHelp('Your browser does not expose the camera API. Try a recent version of Chrome, Safari, or Firefox.');
+      return;
+    }
+    // If permission is already denied, guide before calling getUserMedia
+    const permState = await queryPermissionState();
+    if(permState === 'denied'){
+      diag('❌ Camera permission is blocked for this site.', true);
+      openCamHelp('Camera access is currently blocked for this site. Follow the steps below to allow it, then tap "I\'ve allowed it — retry".');
+      return;
+    }
+
+    try{
+      diag('Requesting camera permission… (tap Allow on the popup)', false);
+      try{
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      }catch(e1){
+        diag('Back-camera constraint failed (' + e1.name + '). Retrying default camera…', false);
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+
+      const video = $('video');
+      video.srcObject = stream;
+      video.style.display = 'block';
+      video.setAttribute('playsinline', '');
+      video.muted = true;
+      await video.play();
+
+      scanLoop = true;
+      $('startScan').disabled = true;
+      $('stopScan').disabled = false;
+      diag('✓ Camera active. Point it at a hall-ticket QR code.', false);
+
+      if(video.readyState >= 2) scanFrame();
+      else video.onloadedmetadata = () => scanFrame();
+
+    }catch(err){
+      const name = err && err.name ? err.name : '';
+      let msg = '❌ Could not start camera: ' + (name || '') + ' — ' + (err.message || err);
+      let reason = '';
+      if(name === 'NotAllowedError'){
+        msg += '\n• Permission was denied. Tap "Camera help" to allow it.';
+        reason = 'Camera permission was denied. Follow the steps below for your device, then tap "I\'ve allowed it — retry".';
+      } else if(name === 'NotFoundError'){
+        msg += '\n• No camera found on this device.';
+        reason = 'No camera was found on this device.';
+      } else if(name === 'NotReadableError'){
+        msg += '\n• Camera is busy — close other apps using it.';
+        reason = 'The camera is currently in use by another app. Close other apps that use the camera and retry.';
+      } else if(name === 'SecurityError'){
+        reason = 'This page is not allowed to access the camera. Make sure the page is served over HTTPS or localhost.';
+      } else {
+        reason = msg;
+      }
+      diag(msg, true);
+      openCamHelp(reason);
+      stopScan();
+    }
+  }
+
+  $('startScan').onclick = startCamera;
+
+  function scanFrame(){
+    if(!scanLoop) return;
+    const video = $('video');
+    const canvas = $('qrCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if(video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0){
+      const scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.floor(video.videoWidth * scale);
+      canvas.height = Math.floor(video.videoHeight * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+      if(code && code.data && code.data !== lastScan && !scanCooldown) handleQr(code.data);
+    }
+    requestAnimationFrame(scanFrame);
+  }
+
+  function stopScan(){
+    scanLoop = false;
+    if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const video = $('video');
+    video.srcObject = null; video.style.display = 'none'; video.onloadedmetadata = null;
+    $('startScan').disabled = false; $('stopScan').disabled = true;
+    lastScan = ''; scanCooldown = false;
+  }
+  $('stopScan').onclick = stopScan;
+  document.addEventListener('visibilitychange', () => { if(document.hidden && scanLoop) stopScan(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
