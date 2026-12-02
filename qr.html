@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oasis Academy - Student Entry</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172554}
+header{background:#064e3b;color:white;padding:22px 18px}
+header h2{margin:0 0 5px}
+header p{margin:0;font-size:13px;color:#d1fae5}
+main{max-width:600px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:15px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
+h3{margin:0 0 15px}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px}
+button{border:0;padding:13px;border-radius:9px;font-weight:bold;cursor:pointer}
+.primary{background:#047857;color:white;width:100%;margin-top:15px}
+.secondary{background:#e2e8f0;color:#1e293b;width:100%;margin-top:10px}
+#reader{width:100%;overflow:hidden}
+.stats{display:flex;gap:10px}
+.stat{flex:1;background:#ecfdf5;padding:13px;border-radius:10px;text-align:center}
+.stat b{font-size:23px;display:block;color:#047857}
+.student{padding:12px 0;border-bottom:1px solid #e2e8f0}
+.student strong{display:block}
+.small{font-size:12px;color:#64748b;margin-top:5px}
+.danger{background:#fee2e2;color:#991b1b;padding:7px 10px}
+</style>
+</head>
+<body>
+<header>
+<h2>OASIS ACADEMY</h2>
+<p>Student Registration & QR Attendance</p>
+</header>
+<main>
+<div class="card">
+<h3>Student Overview</h3>
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>Total Students</span></div>
+<div class="stat"><b id="classes">0</b><span>Classes</span></div>
+</div>
+</div>
+
+<div class="card">
+<h3>📷 Scan Student QR</h3>
+<div id="reader"></div>
+<button class="primary" onclick="startScanner()">Start QR Scanner</button>
+<button class="secondary" onclick="stopScanner()">Stop Camera</button>
+<p class="small">Allow camera permission. HTTPS or localhost is required for camera access.</p>
+</div>
+
+<div class="card">
+<h3>➕ Add Student Details</h3>
+<form id="studentForm">
+<label>HT Number</label>
+<input id="ht" placeholder="HT-2026-0014" required>
+<label>Registration Number</label>
+<input id="reg" placeholder="OSA094" required>
+<label>Student Name</label>
+<input id="name" placeholder="RINSHA" required>
+<label>Class</label>
+<input id="cls" placeholder="7" required>
+<label>Centre</label>
+<input id="centre" value="Oasis Academy Pathaikkara" required>
+<button class="primary" type="submit">ADD STUDENT</button>
+</form>
+<button class="secondary" onclick="clearForm()">Clear Form</button>
+</div>
+
+<div class="card">
+<h3>📋 Registered Students</h3>
+<input id="search" placeholder="Search by name / HT / Reg No." oninput="render()">
+<div id="studentList"></div>
+<button class="primary" onclick="exportCSV()">⬇ Export CSV</button>
+</div>
+</main>
+
+<script>
+const KEY="oasis_qr_students_v1";
+let students=JSON.parse(localStorage.getItem(KEY)||"[]");
+let scanner=null;
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(students));
+ render();
+}
+
+function parseQR(raw){
+ const data={};
+ raw.split("|").forEach(part=>{
+  const i=part.indexOf(":");
+  if(i>0)data[part.slice(0,i).trim().toUpperCase()]=part.slice(i+1).trim();
+ });
+ if(!data.HT||!data.REG||!data.NAME||!data.CLASS||!data.CENTRE){
+  alert("Invalid QR format. Please scan a valid student QR.");
+  return;
+ }
+ document.getElementById("ht").value=data.HT;
+ document.getElementById("reg").value=data.REG;
+ document.getElementById("name").value=data.NAME;
+ document.getElementById("cls").value=data.CLASS;
+ document.getElementById("centre").value=data.CENTRE;
+ stopScanner();
+}
+
+async function startScanner(){
+ if(!window.Html5Qrcode){
+  alert("QR scanner library could not load. Check internet connection.");
+  return;
+ }
+ try{
+  if(!scanner)scanner=new Html5Qrcode("reader");
+  await scanner.start(
+   {facingMode:"environment"},
+   {fps:10,qrbox:{width:230,height:230}},
+   text=>parseQR(text),
+   ()=>{}
+  );
+ }catch(e){
+  alert("Camera could not start. Allow camera permission and use HTTPS.");
+ }
+}
+
+async function stopScanner(){
+ if(scanner){
+  try{
+   if(scanner.isScanning)await scanner.stop();
+  }catch(e){}
+ }
+}
+
+document.getElementById("studentForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const s={
+  ht:document.getElementById("ht").value.trim(),
+  reg:document.getElementById("reg").value.trim(),
+  name:document.getElementById("name").value.trim(),
+  cls:document.getElementById("cls").value.trim(),
+  centre:document.getElementById("centre").value.trim(),
+  added:new Date().toISOString()
+ };
+ if(students.some(x=>x.reg.toLowerCase()===s.reg.toLowerCase()||
+ x.ht.toLowerCase()===s.ht.toLowerCase())){
+  alert("Student already registered!");
+  return;
+ }
+ students.push(s);
+ save();
+ clearForm();
+ alert("Student added successfully!");
+});
+
+function clearForm(){
+ document.getElementById("studentForm").reset();
+ document.getElementById("centre").value="Oasis Academy Pathaikkara";
+}
+
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const filtered=students.filter(s=>
+  [s.ht,s.reg,s.name,s.cls,s.centre].some(v=>v.toLowerCase().includes(q))
+ );
+ document.getElementById("total").textContent=students.length;
+ document.getElementById("classes").textContent=
+ new Set(students.map(s=>s.cls)).size;
+ document.getElementById("studentList").innerHTML=filtered.map(s=>`
+ <div class="student">
+ <strong>${escapeHTML(s.name)} — Class ${escapeHTML(s.cls)}</strong>
+ <div class="small">${escapeHTML(s.ht)} | ${escapeHTML(s.reg)}</div>
+ <div class="small">${escapeHTML(s.centre)}</div>
+ <button class="danger" onclick="removeStudent('${encodeURIComponent(s.reg)}')">Delete</button>
+ </div>`).join("")||"<p class='small'>No students found.</p>";
+}
+
+function escapeHTML(v){
+ return String(v).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function removeStudent(reg){
+ if(!confirm("Delete this student?"))return;
+ students=students.filter(s=>s.reg!==decodeURIComponent(reg));
+ save();
+}
+
+function exportCSV(){
+ const rows=[["HT Number","Registration No","Name","Class","Centre","Added"]];
+ students.forEach(s=>rows.push([s.ht,s.reg,s.name,s.cls,s.centre,s.added]));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="Oasis_Students.csv";
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+render();
+</script>
+</body>
+</html>
