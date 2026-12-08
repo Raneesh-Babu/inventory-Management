@@ -1,0 +1,724 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuickSMS — Send SMS from Phone</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Hide scrollbar for horizontal chips while keeping scroll functionality */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans min-h-screen transition-colors duration-200">
+
+  <!-- Main Mobile-First App Container -->
+  <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:my-0 flex flex-col relative overflow-x-hidden">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shadow-blue-500/30">
+          <!-- Message Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-tight">QuickSMS</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Native Phone Composer</p>
+        </div>
+      </div>
+
+      <!-- Theme Toggle Button -->
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode"
+        class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 py-4 space-y-5 pb-10">
+
+      <!-- Dynamic Mode & Permission Status Banner -->
+      <div id="bridgeStatusBanner" class="rounded-xl transition-all">
+        <!-- Populated dynamically based on window.AndroidSMS detection -->
+      </div>
+
+      <!-- 1. Recipient & Saved Contacts Section -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="phoneInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Recipient
+          </label>
+          <button id="openAddContactBtn" type="button"
+            class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Save Contact
+          </button>
+        </div>
+
+        <!-- Country Code + Phone Number Input -->
+        <div class="flex gap-2">
+          <select id="countryCodeSelect" aria-label="Country Code"
+            class="w-24 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            <option value="+91">🇮🇳 +91</option>
+            <option value="+1">🇺🇸 +1</option>
+            <option value="+44">🇬🇧 +44</option>
+            <option value="+971">🇦🇪 +971</option>
+            <option value="+61">🇦🇺 +61</option>
+            <option value="+65">🇸🇬 +65</option>
+            <option value="+49">🇩🇪 +49</option>
+            <option value="">Other</option>
+          </select>
+
+          <div class="relative flex-1">
+            <input id="phoneInput" type="tel" inputmode="tel" placeholder="Enter phone number"
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 pl-3.5 pr-9 py-3 text-sm font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            <button id="clearPhoneBtn" type="button" aria-label="Clear phone number"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Saved Contacts Bar -->
+        <div>
+          <div id="contactsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+            <!-- Dynamically populated contact chips -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Message Composer Section -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="messageInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Message
+          </label>
+          <button id="clearMessageBtn" type="button"
+            class="hidden text-xs font-medium text-slate-400 hover:text-red-500 transition px-1.5 py-0.5 rounded">
+            Clear
+          </button>
+        </div>
+
+        <div class="relative rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent transition overflow-hidden">
+          <textarea id="messageInput" rows="4" placeholder="Type your SMS message here..."
+            class="w-full bg-transparent px-3.5 pt-3.5 pb-2 text-sm leading-relaxed placeholder-slate-400 focus:outline-none resize-none"></textarea>
+
+          <!-- Live Character Count, Encoding & Segment Counter -->
+          <div class="px-3.5 py-2 bg-slate-100/80 dark:bg-slate-800/90 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
+            <div class="flex items-center gap-2">
+              <span id="encodingBadge"
+                class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold">
+                GSM-7
+              </span>
+              <span id="charCountText" class="text-slate-500 dark:text-slate-400">
+                0 / 160 chars
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="segmentBadge"
+                class="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold">
+                0 SMS
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Quick Reusable Templates Section -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Quick Templates
+          </span>
+          <button id="openAddTemplateBtn" type="button"
+            class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            New Template
+          </button>
+        </div>
+
+        <div id="templatesBar" class="flex flex-wrap gap-2">
+          <!-- Dynamically populated template chips -->
+        </div>
+      </section>
+
+      <!-- 4. Primary Action Buttons -->
+      <section class="pt-1 space-y-2.5">
+        <button id="sendSmsBtn" type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+          <svg id="sendBtnIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+          <span id="sendBtnLabel">Send SMS Directly</span>
+        </button>
+
+        <button id="copyFallbackBtn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-medium text-xs flex items-center justify-center gap-2 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          Copy Message & Number (Desktop Fallback)
+        </button>
+      </section>
+
+      <!-- 5. Recent Messages History Section -->
+      <section class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Recent Messages
+          </span>
+          <button id="clearHistoryBtn" type="button"
+            class="hidden text-xs font-medium text-slate-400 hover:text-red-500 transition px-1.5 py-0.5 rounded">
+            Clear All
+          </button>
+        </div>
+
+        <div id="historyList" class="space-y-2.5">
+          <!-- Dynamically populated history cards -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Add Contact Modal -->
+  <div id="contactModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Save Quick Contact</h2>
+        <button id="closeContactModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="contactNameInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Contact Name</label>
+          <input id="contactNameInput" type="text" placeholder="e.g., Mom, Alex, Office"
+            class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="contactPhoneInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Phone Number (with country code)</label>
+          <input id="contactPhoneInput" type="tel" placeholder="e.g., +91 9876543210"
+            class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+      <button id="saveContactSubmitBtn" type="button"
+        class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">
+        Save Contact
+      </button>
+    </div>
+  </div>
+
+  <!-- Add Template Modal -->
+  <div id="templateModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">New Message Template</h2>
+        <button id="closeTemplateModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div>
+        <label for="templateTextInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Template Text</label>
+        <textarea id="templateTextInput" rows="3" placeholder="e.g., I'm in a meeting, will call you back shortly."
+          class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+      </div>
+      <button id="saveTemplateSubmitBtn" type="button"
+        class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">
+        Save Template
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl whitespace-nowrap">
+      Notification
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // Storage Keys & Default Data
+      // ==========================================
+      const STORAGE_KEYS = {
+        CONTACTS: 'quicksms_contacts_v1',
+        TEMPLATES: 'quicksms_templates_v1',
+        HISTORY: 'quicksms_history_v1',
+        THEME: 'quicksms_theme_v1',
+      };
+
+      const DEFAULT_TEMPLATES = [
+        'On my way',
+        'Can I call you later?',
+        'Running 10 mins late',
+        'Please call me when free',
+        'Reached safely!',
+      ];
+
+      // ==========================================
+      // State
+      // ==========================================
+      let contacts = loadJSON(STORAGE_KEYS.CONTACTS, []);
+      let templates = loadJSON(STORAGE_KEYS.TEMPLATES, DEFAULT_TEMPLATES);
+      let history = loadJSON(STORAGE_KEYS.HISTORY, []);
+
+      // ==========================================
+      // DOM Elements
+      // ==========================================
+      const bridgeStatusBanner = document.getElementById('bridgeStatusBanner');
+      const countryCodeSelect = document.getElementById('countryCodeSelect');
+      const phoneInput = document.getElementById('phoneInput');
+      const clearPhoneBtn = document.getElementById('clearPhoneBtn');
+      const contactsBar = document.getElementById('contactsBar');
+
+      const messageInput = document.getElementById('messageInput');
+      const clearMessageBtn = document.getElementById('clearMessageBtn');
+      const encodingBadge = document.getElementById('encodingBadge');
+      const charCountText = document.getElementById('charCountText');
+      const segmentBadge = document.getElementById('segmentBadge');
+
+      const templatesBar = document.getElementById('templatesBar');
+      const sendSmsBtn = document.getElementById('sendSmsBtn');
+      const sendBtnLabel = document.getElementById('sendBtnLabel');
+      const copyFallbackBtn = document.getElementById('copyFallbackBtn');
+
+      const historyList = document.getElementById('historyList');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      let sendingSafetyTimer = null;
+      const openAddContactBtn = document.getElementById('openAddContactBtn');
+      const closeContactModalBtn = document.getElementById('closeContactModalBtn');
+      const contactNameInput = document.getElementById('contactNameInput');
+      const contactPhoneInput = document.getElementById('contactPhoneInput');
+      const saveContactSubmitBtn = document.getElementById('saveContactSubmitBtn');
+
+      const templateModal = document.getElementById('templateModal');
+      const openAddTemplateBtn = document.getElementById('openAddTemplateBtn');
+      const closeTemplateModalBtn = document.getElementById('closeTemplateModalBtn');
+      const templateTextInput = document.getElementById('templateTextInput');
+      const saveTemplateSubmitBtn = document.getElementById('saveTemplateSubmitBtn');
+
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const toastEl = document.getElementById('toast');
+      const toastContent = document.getElementById('toastContent');
+      let toastTimer = null;
+
+      // ==========================================
+      // Android WebView Bridge Helpers & Callbacks
+      // ==========================================
+      function hasAndroidBridge() {
+        return typeof window.AndroidSMS !== 'undefined' && window.AndroidSMS !== null;
+      }
+
+      function hasSmsPermission() {
+        if (!hasAndroidBridge()) return false;
+        try {
+          return Boolean(window.AndroidSMS.hasPermission());
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function setSendingState(isSending) {
+        clearTimeout(sendingSafetyTimer);
+        sendSmsBtn.disabled = isSending;
+        sendBtnLabel.textContent = isSending ? 'Sending via SIM...' : 'Send SMS Directly';
+        if (isSending) {
+          // Safety reset in case native callback is delayed
+          sendingSafetyTimer = setTimeout(() => {
+            sendSmsBtn.disabled = false;
+            sendBtnLabel.textContent = 'Send SMS Directly';
+          }, 8000);
+        }
+      }
+
+      function renderBridgeStatus() {
+        if (hasAndroidBridge()) {
+          if (hasSmsPermission()) {
+            bridgeStatusBanner.innerHTML = `
+              <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-700 dark:text-emerald-300">
+                <div class="flex items-center gap-2 font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Direct SIM Mode Ready</span>
+                </div>
+                <span class="text-[11px] opacity-80">No redirect</span>
+              </div>`;
+          } else {
+            bridgeStatusBanner.innerHTML = `
+              <div class="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <span class="font-medium truncate">SMS permission required</span>
+                </div>
+                <button id="grantPermBtn" type="button"
+                  class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-[11px] transition">
+                  Grant SMS Permission
+                </button>
+              </div>`;
+
+            const grantBtn = document.getElementById('grantPermBtn');
+            if (grantBtn) {
+              grantBtn.addEventListener('click', () => {
+                try {
+                  window.AndroidSMS.requestPermission();
+                } catch (err) {
+                  showToast('Unable to request SMS permission');
+                }
+              });
+            }
+          }
+        } else {
+          bridgeStatusBanner.innerHTML = `
+            <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 mt-0.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span><strong>Browser Mode:</strong> Standard browsers block direct SIM access. Wrap this file in the Android WebView APK to unlock direct no-redirect sending.</span>
+            </div>`;
+        }
+      }
+
+      // Global callbacks invoked by the Android WebView wrapper
+      window.onSmsPermissionResult = function (granted) {
+        renderBridgeStatus();
+        if (granted) {
+          showToast('SMS permission granted — Direct SIM Mode ready!');
+        } else {
+          showToast('SMS permission denied');
+        }
+      };
+
+      window.onSmsResult = function (success, message) {
+        setSendingState(false);
+        if (success) {
+          showToast(message || 'SMS sent directly via SIM!');
+        } else {
+          showToast(message || 'Failed to send SMS');
+        }
+      };
+
+      // ==========================================
+      // Actions
+      // ==========================================
+      function logToHistory(phone, message) {
+        history.unshift({
+          phone: phone,
+          message: message.trim(),
+          timestamp: Date.now(),
+        });
+        if (history.length > 20) history = history.slice(0, 20);
+        saveJSON(STORAGE_KEYS.HISTORY, history);
+        renderHistory();
+      }
+
+      function triggerSmsSend(phone, message) {
+        const trimmedMsg = message.trim();
+        if (!trimmedMsg) {
+          showToast('Please enter a message first');
+          messageInput.focus();
+          return;
+        }
+
+        // 1. Direct Android WebView Bridge Mode
+        if (hasAndroidBridge()) {
+          if (!phone) {
+            showToast('Enter a recipient phone number');
+            phoneInput.focus();
+            return;
+          }
+
+          if (!hasSmsPermission()) {
+            try {
+              window.AndroidSMS.requestPermission();
+              showToast('Please allow SMS permission to send directly');
+            } catch (err) {
+              showToast('Permission request failed');
+            }
+            return;
+          }
+
+          try {
+            setSendingState(true);
+            logToHistory(phone, trimmedMsg);
+            window.AndroidSMS.sendSms(phone, trimmedMsg);
+          } catch (err) {
+            setSendingState(false);
+            showToast('Error invoking AndroidSMS bridge');
+          }
+          return;
+        }
+
+        // 2. Standard Browser Fallback (sms: URI)
+        logToHistory(phone, trimmedMsg);
+        const smsUri = buildSmsUri(phone, trimmedMsg);
+        window.location.href = smsUri;
+        showToast('Browser fallback: opening Messages app...');
+      }
+
+      // ==========================================
+      // Event Listeners
+      // ==========================================
+      phoneInput.addEventListener('input', () => {
+        clearPhoneBtn.classList.toggle('hidden', phoneInput.value.length === 0);
+      });
+
+      clearPhoneBtn.addEventListener('click', () => {
+        phoneInput.value = '';
+        clearPhoneBtn.classList.add('hidden');
+        phoneInput.focus();
+      });
+
+      messageInput.addEventListener('input', updateComposerStats);
+
+      clearMessageBtn.addEventListener('click', () => {
+        messageInput.value = '';
+        updateComposerStats();
+        messageInput.focus();
+      });
+
+      // Contacts Bar Delegation
+      contactsBar.addEventListener('click', (e) => {
+        const selectBtn = e.target.closest('[data-select-contact]');
+        if (selectBtn) {
+          const idx = Number(selectBtn.dataset.selectContact);
+          const contact = contacts[idx];
+          if (contact) {
+            phoneInput.value = contact.phone;
+            clearPhoneBtn.classList.remove('hidden');
+            showToast(`Selected ${contact.name}`);
+          }
+          return;
+        }
+
+        const deleteBtn = e.target.closest('[data-delete-contact]');
+        if (deleteBtn) {
+          const idx = Number(deleteBtn.dataset.deleteContact);
+          contacts.splice(idx, 1);
+          saveJSON(STORAGE_KEYS.CONTACTS, contacts);
+          renderContacts();
+          renderHistory();
+          showToast('Contact removed');
+        }
+      });
+
+      // Templates Bar Delegation
+      templatesBar.addEventListener('click', (e) => {
+        const useBtn = e.target.closest('[data-use-template]');
+        if (useBtn) {
+          const idx = Number(useBtn.dataset.useTemplate);
+          const tpl = templates[idx];
+          if (tpl) {
+            messageInput.value = tpl;
+            updateComposerStats();
+            showToast('Template applied');
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-template]');
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.deleteTemplate);
+          templates.splice(idx, 1);
+          saveJSON(STORAGE_KEYS.TEMPLATES, templates);
+          renderTemplates();
+          showToast('Template deleted');
+        }
+      });
+
+      // Send SMS Button
+      sendSmsBtn.addEventListener('click', () => {
+        const phone = getFullPhoneNumber();
+        const message = messageInput.value;
+        triggerSmsSend(phone, message);
+      });
+
+      // Copy Fallback Button
+      copyFallbackBtn.addEventListener('click', () => {
+        const phone = getFullPhoneNumber();
+        const message = messageInput.value.trim();
+        if (!message && !phone) {
+          showToast('Nothing to copy yet');
+          return;
+        }
+        const payload = phone ? `To: ${phone}\nMessage: ${message}` : message;
+        const ok = copyTextToClipboard(payload);
+        showToast(ok ? 'Copied to clipboard!' : 'Could not copy text');
+      });
+
+      // History Delegation
+      historyList.addEventListener('click', (e) => {
+        const reuseBtn = e.target.closest('[data-reuse-history]');
+        if (reuseBtn) {
+          const idx = Number(reuseBtn.dataset.reuseHistory);
+          const item = history[idx];
+          if (item) {
+            phoneInput.value = item.phone || '';
+            clearPhoneBtn.classList.toggle('hidden', !item.phone);
+            messageInput.value = item.message;
+            updateComposerStats();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('Loaded into composer');
+          }
+          return;
+        }
+
+        const resendBtn = e.target.closest('[data-resend-history]');
+        if (resendBtn) {
+          const idx = Number(resendBtn.dataset.resendHistory);
+          const item = history[idx];
+          if (item) {
+            triggerSmsSend(item.phone, item.message);
+          }
+        }
+      });
+
+      clearHistoryBtn.addEventListener('click', () => {
+        history = [];
+        saveJSON(STORAGE_KEYS.HISTORY, history);
+        renderHistory();
+        showToast('History cleared');
+      });
+
+      // Add Contact Modal Logic
+      openAddContactBtn.addEventListener('click', () => {
+        contactNameInput.value = '';
+        contactPhoneInput.value = getFullPhoneNumber() || '';
+        contactModal.classList.remove('hidden');
+        contactModal.classList.add('flex');
+        contactNameInput.focus();
+      });
+
+      function closeContactModal() {
+        contactModal.classList.add('hidden');
+        contactModal.classList.remove('flex');
+      }
+
+      closeContactModalBtn.addEventListener('click', closeContactModal);
+      contactModal.addEventListener('click', (e) => {
+        if (e.target === contactModal) closeContactModal();
+      });
+
+      saveContactSubmitBtn.addEventListener('click', () => {
+        const name = contactNameInput.value.trim();
+        const phone = contactPhoneInput.value.trim().replace(/[^\d+]/g, '');
+        if (!name || !phone) {
+          showToast('Enter both name and phone number');
+          return;
+        }
+        contacts.unshift({ name, phone });
+        saveJSON(STORAGE_KEYS.CONTACTS, contacts);
+        renderContacts();
+        renderHistory();
+        closeContactModal();
+        showToast(`Saved ${name}`);
+      });
+
+      // Add Template Modal Logic
+      openAddTemplateBtn.addEventListener('click', () => {
+        templateTextInput.value = messageInput.value.trim();
+        templateModal.classList.remove('hidden');
+        templateModal.classList.add('flex');
+        templateTextInput.focus();
+      });
+
+      function closeTemplateModal() {
+        templateModal.classList.add('hidden');
+        templateModal.classList.remove('flex');
+      }
+
+      closeTemplateModalBtn.addEventListener('click', closeTemplateModal);
+      templateModal.addEventListener('click', (e) => {
+        if (e.target === templateModal) closeTemplateModal();
+      });
+
+      saveTemplateSubmitBtn.addEventListener('click', () => {
+        const text = templateTextInput.value.trim();
+        if (!text) {
+          showToast('Enter template text');
+          return;
+        }
+        templates.unshift(text);
+        saveJSON(STORAGE_KEYS.TEMPLATES, templates);
+        renderTemplates();
+        closeTemplateModal();
+        showToast('Template saved');
+      });
+
+      // Theme Toggle Logic
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      });
+
+      // ==========================================
+      // Initialize App
+      // ==========================================
+      initTheme();
+      renderBridgeStatus();
+      renderContacts();
+      renderTemplates();
+      renderHistory();
+      updateComposerStats();
+    })();
+  </script>
+</body>
+</html>
+```
